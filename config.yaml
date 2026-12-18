@@ -15,6 +15,14 @@ model_list:
       model: openai/text-embedding-3-small
       api_base: os.environ/FOUNDRY_API_BASE
       api_key: os.environ/FOUNDRY_API_KEY
+  # Document Intelligence is OCR, not an LLM: /v1/ocr. Expense-Tracker uses prebuilt-read on the free F0 tier.
+  - model_name: prebuilt-read
+    litellm_params:
+      model: azure_ai/doc-intelligence/prebuilt-read
+      api_base: os.environ/DOCINT_API_BASE
+      api_key: os.environ/DOCINT_API_KEY
+    model_info:
+      mode: ocr
 
 litellm_settings:
   num_retries: 3

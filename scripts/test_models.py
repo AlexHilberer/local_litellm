@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Calls every configured model through the gateway in the shapes the apps use and prints one line per check."""
+import base64
 import json
 import os
 import sys
@@ -40,6 +41,23 @@ def responses_ok(res):
     return bool(texts) and 'answer' in json.loads(texts[0])
 
 
+def pdf_with_text(text: str) -> bytes:
+    stream = f'BT /F1 28 Tf 72 700 Td ({text}) Tj ET'.encode()
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+               b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'\nendstream', b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    out, offsets = b'%PDF-1.4\n', []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b'%d 0 obj\n' % number + body + b'\nendobj\n'
+    xref = len(out)
+    out += b'xref\n0 %d\n0000000000 65535 f \n' % (len(objects) + 1) + b''.join(b'%010d 00000 n \n' % o for o in offsets)
+    return out + b'trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % (len(objects) + 1, xref)
+
+
+def ocr_ok(res): return 'Rechnung 4711' in json.dumps(res)
+
+
 def embeddings_ok(res): return len(res['data']) == 2 and len(res['data'][0]['embedding']) == 1536
 
 
@@ -52,6 +70,9 @@ def checks() -> list[tuple[str, str, dict, object]]:
             'text': {'format': {'type': 'json_schema', 'name': 'result', 'strict': True, 'schema': SCHEMA}}}, responses_ok))
     items.append(('text-embedding-3-small embeddings (1536 dimensions)', '/v1/embeddings',
                   {'model': 'text-embedding-3-small', 'input': ['hello', 'world'], 'dimensions': 1536}, embeddings_ok))
+    document = 'data:application/pdf;base64,' + base64.b64encode(pdf_with_text('Rechnung 4711')).decode()
+    items.append(('prebuilt-read ocr (Document Intelligence, one page of the free quota)', '/v1/ocr',
+                  {'model': 'prebuilt-read', 'document': {'type': 'document_url', 'document_url': document}}, ocr_ok))
     return items
 
 

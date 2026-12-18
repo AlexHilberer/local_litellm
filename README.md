@@ -8,9 +8,9 @@
 | State (keys, spend, request logs) | central PostgreSQL, schema and role `litellm` (`central_postgres/schemas/litellm`) |
 | Admin UI login | OIDC through authentik (`local-authentik/blueprints/litellm.yaml`), only group `homelab-admins` |
 | API login | LiteLLM keys; the master key (`LITELLM_MASTER_KEY` in `.env`) creates one virtual key per app in the UI |
-| Models | `config.yaml`: `gpt-6-luna`, `gpt-6.1-terra` (chat and Responses API), `text-embedding-3-small` (embeddings), all at Foundry (`FOUNDRY_API_BASE` is the resource address plus `/openai/v1`) |
+| Models | `config.yaml`: `gpt-6-luna`, `gpt-6.1-terra` (chat and Responses API), `text-embedding-3-small` (embeddings), all at Foundry (`FOUNDRY_API_BASE` is the resource address plus `/openai/v1`); `prebuilt-read` (Azure Document Intelligence OCR, `/v1/ocr`, address and key in `DOCINT_API_BASE` / `DOCINT_API_KEY`) |
 
-The model names are the deployment names the apps send today, so switching an app later means a new base URL and key, nothing else. Azure Document Intelligence (Expense-Tracker) is not an LLM and does not go through the gateway.
+The model names are the deployment names the apps send today, so switching an app later means a new base URL and key, nothing else. Document Intelligence is OCR rather than an LLM, but it is registered too (Expense-Tracker uses `prebuilt-read` on the free F0 tier; the model test spends one page of that quota). The admin UI is at `/ui/`; `/` redirects there.
 
 ## Setup
 
