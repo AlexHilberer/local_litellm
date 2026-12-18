@@ -1,6 +1,6 @@
 # local_litellm
 
-[LiteLLM](https://docs.litellm.ai) as the one gateway for every LLM of the homelab. Apps will call `https://litellm.hilberer.dev` (OpenAI-compatible) with their own LiteLLM key instead of Microsoft Foundry directly. **No app uses it yet**; the apps still call Foundry themselves.
+[LiteLLM](https://docs.litellm.ai) as the one gateway for every LLM of the homelab. Apps call it (OpenAI-compatible) with their own LiteLLM key instead of Microsoft Foundry directly.
 
 | What | Where |
 |------|-------|
@@ -11,6 +11,18 @@
 | Models | `config.yaml`: `gpt-6-luna`, `gpt-6.1-terra` (chat and Responses API), `text-embedding-3-small` (embeddings), all at Foundry (`FOUNDRY_API_BASE` is the resource address plus `/openai/v1`); `prebuilt-read` (Azure Document Intelligence OCR, `/v1/ocr`, address and key in `DOCINT_API_BASE` / `DOCINT_API_KEY`) |
 
 The model names are the deployment names the apps send today, so switching an app later means a new base URL and key, nothing else. Document Intelligence is OCR rather than an LLM, but it is registered too (Expense-Tracker uses `prebuilt-read` on the free F0 tier; the model test spends one page of that quota). The admin UI is at `/ui/`; `/` redirects there, the API docs moved to `/docs`, and the login page goes straight to authentik.
+
+## Apps
+
+Containers reach the gateway at `http://host.docker.internal:8040` (`extra_hosts: host.docker.internal:host-gateway`); each app has its own virtual key (created in the admin UI or with `POST /key/generate`, restricted to the models it needs) in its git-ignored `.env`:
+
+| App | Settings | Models |
+|-----|----------|--------|
+| SkillAtlas (jobs container) | `MODEL_ENDPOINT=http://host.docker.internal:8040`, `MODEL_API_PATH=/v1`, `MODEL_API_KEY` | `gpt-6-luna`, `text-embedding-3-small` |
+| Expense-Tracker | `LLM_ENDPOINT=http://host.docker.internal:8040/v1/responses`, `LLM_API_KEY` | `gpt-6-luna`, `gpt-6.1-terra`, `text-embedding-3-small` |
+| CertPrepper | `MODEL_PROVIDER=openai`, `MODEL_ENDPOINT=http://host.docker.internal:8040/v1`, `MODEL_API_KEY` | `gpt-6-luna`, `gpt-6.1-terra`, `text-embedding-3-small` |
+
+Expense-Tracker's Document Intelligence (`AZURE_DOCINT_*`) is not routed through the gateway: the app needs Azure's native result (words, coordinates), which `/v1/ocr` does not return, and a pass-through route cannot be limited per key without a LiteLLM Enterprise licence. `prebuilt-read` stays registered for OCR use.
 
 ## Setup
 
