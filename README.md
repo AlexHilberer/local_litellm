@@ -1,0 +1,37 @@
+# local_litellm
+
+[LiteLLM](https://docs.litellm.ai) as the one gateway for every LLM of the homelab. Apps will call `https://litellm.hilberer.dev` (OpenAI-compatible) with their own LiteLLM key instead of Microsoft Foundry directly. **No app uses it yet**; the apps still call Foundry themselves.
+
+| What | Where |
+|------|-------|
+| API and admin UI | `https://litellm.hilberer.dev`, host port 8040 |
+| State (keys, spend, request logs) | central PostgreSQL, schema and role `litellm` (`central_postgres/schemas/litellm`) |
+| Admin UI login | OIDC through authentik (`local-authentik/blueprints/litellm.yaml`), only group `homelab-admins` |
+| API login | LiteLLM keys; the master key (`LITELLM_MASTER_KEY` in `.env`) creates one virtual key per app in the UI |
+| Models | `config.yaml`: `gpt-6-luna`, `gpt-6.1-terra` (chat and Responses API), `text-embedding-3-small` (embeddings), all at Foundry (`FOUNDRY_API_BASE` is the resource address plus `/openai/v1`) |
+
+The model names are the deployment names the apps send today, so switching an app later means a new base URL and key, nothing else. Azure Document Intelligence (Expense-Tracker) is not an LLM and does not go through the gateway.
+
+## Setup
+
+1. `central_postgres/scripts/create-project.sh litellm`, then `docker compose run --rm schemas` there (creates the schema, the role and `secrets/litellm.password`).
+2. `cp .env.example .env` (git-ignored, mode 600) and fill it in: a master key and a salt key (`sk-` plus random characters; **never change the salt key afterwards**, it encrypts stored keys), the database password from the secret above, the Foundry address and key, and `GENERIC_CLIENT_SECRET` (the same value as `LITELLM_CLIENT_SECRET` in `local-authentik/.env`).
+3. `docker compose up -d`. The first start creates about 280 tables and indexes, which takes minutes on the Pi.
+4. `python3 scripts/test_models.py` calls every model through the gateway in the shapes the apps use (chat, Responses API with a strict JSON schema, embeddings with `dimensions`) and prints one line each.
+
+## Rotating the Foundry key
+
+Change `FOUNDRY_API_KEY` in `.env` and run `docker compose up -d`. Apps never see this key once they use the gateway.
+
+## Tests
+
+`python3 -m unittest discover -s tests` checks offline that every configured model is covered by the model test, that the config holds no secret values and that the image is pinned. `scripts/test_models.py` needs the running gateway.
+
+## Updates
+
+The image is pinned to a version and digest on purpose (a gateway holds the model key; no automatic updates). To update, read the release notes, change both in `docker-compose.yml`, push, and run `scripts/test_models.py`.
+
+## Pitfalls
+
+- A first start creates indexes with `CREATE INDEX CONCURRENTLY`, which waits for every older transaction in the database. A long transaction of another project (an idle `pg_try_advisory_xact_lock` session) stalls it for its whole duration, and LiteLLM retries for 10 minutes at a time. Start the gateway for the first time while no long job runs, or build the indexes without `CONCURRENTLY` in schema `litellm` by hand (the tables are empty).
+- SSO is free for up to five users (LiteLLM licence); a licence key is not needed for a single admin.

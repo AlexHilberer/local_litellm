@@ -1,0 +1,26 @@
+# Every model the homelab apps use. The names are the deployment names the apps send today, so an app only needs a new base URL and key later.
+model_list:
+  - model_name: gpt-6-luna
+    litellm_params:
+      model: openai/gpt-6-luna
+      api_base: os.environ/FOUNDRY_API_BASE
+      api_key: os.environ/FOUNDRY_API_KEY
+  - model_name: gpt-6.1-terra
+    litellm_params:
+      model: openai/gpt-6.1-terra
+      api_base: os.environ/FOUNDRY_API_BASE
+      api_key: os.environ/FOUNDRY_API_KEY
+  - model_name: text-embedding-3-small
+    litellm_params:
+      model: openai/text-embedding-3-small
+      api_base: os.environ/FOUNDRY_API_BASE
+      api_key: os.environ/FOUNDRY_API_KEY
+
+litellm_settings:
+  num_retries: 3
+  request_timeout: 300
+  drop_params: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL

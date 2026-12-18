@@ -1,0 +1,18 @@
+# Copy into <your-repo>/.github/workflows/deploy.yml and adapt the steps to the repo.
+# DEPLOY_PATH is set by the runner from repos.conf (read it in shell, not via ${{ env }}).
+name: deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: [self-hosted, deploy]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync files
+        run: rsync -a --exclude .git ./ "$DEPLOY_PATH/"
+      - name: Start
+        run: flock /home/pi/runner-work/.deploy.lock bash -c 'cd "$DEPLOY_PATH" && docker compose up -d --remove-orphans'
