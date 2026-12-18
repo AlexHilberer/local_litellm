@@ -34,4 +34,5 @@ The image is pinned to a version and digest on purpose (a gateway holds the mode
 ## Pitfalls
 
 - A first start creates indexes with `CREATE INDEX CONCURRENTLY`, which waits for every older transaction in the database. A long transaction of another project (an idle `pg_try_advisory_xact_lock` session) stalls it for its whole duration, and LiteLLM retries for 10 minutes at a time. Start the gateway for the first time while no long job runs, or build the indexes without `CONCURRENTLY` in schema `litellm` by hand (the tables are empty).
+- The config is a bind mount, so the deploy recreates the container to pick up changes (about a minute without the gateway).
 - SSO is free for up to five users (LiteLLM licence); a licence key is not needed for a single admin.

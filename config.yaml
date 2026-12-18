@@ -18,6 +18,8 @@ model_list:
 
 litellm_settings:
   num_retries: 3
+  default_internal_user_params:
+    user_role: proxy_admin
   request_timeout: 300
   drop_params: false
 
