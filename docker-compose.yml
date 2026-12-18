@@ -7,7 +7,9 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      DOCS_URL: /docs
       ROOT_REDIRECT_URL: /ui/
+      AUTO_REDIRECT_UI_LOGIN_TO_SSO: "true"
       DATABASE_URL: postgresql://litellm:${LITELLM_DB_PASSWORD}@central-postgres:5432/central?schema=litellm
     ports:
       - "${LITELLM_BIND:-0.0.0.0}:${LITELLM_PORT:-8040}:4000"
