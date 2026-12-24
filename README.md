@@ -35,6 +35,10 @@ Expense-Tracker's Document Intelligence (`AZURE_DOCINT_*`) is not routed through
 
 Change `FOUNDRY_API_KEY` in `.env` and run `docker compose up -d`. Apps never see this key once they use the gateway.
 
+## Metrics
+
+`callbacks: ["prometheus"]` exposes `/metrics` (requests, tokens, spend, latency per model). The endpoint needs a key; the Prometheus of `local-monitoring` uses a key limited to that route. A change to `config.yaml` needs `docker compose restart litellm`.
+
 ## Tests
 
 `python3 -m unittest discover -s tests` checks offline that every configured model is covered by the model test, that the config holds no secret values and that the image is pinned. `scripts/test_models.py` needs the running gateway.

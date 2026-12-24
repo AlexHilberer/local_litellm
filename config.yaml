@@ -25,6 +25,7 @@ model_list:
       mode: ocr
 
 litellm_settings:
+  callbacks: ["prometheus"]
   num_retries: 3
   default_internal_user_params:
     user_role: proxy_admin

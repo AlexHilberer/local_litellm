@@ -26,6 +26,9 @@ class ConfigTest(unittest.TestCase):
                 self.assertTrue(model['litellm_params'][key].startswith('os.environ/'), key)
         self.assertTrue(self.config['general_settings']['master_key'].startswith('os.environ/'))
 
+    def test_prometheus_metrics_are_enabled(self):
+        self.assertIn('prometheus', self.config['litellm_settings']['callbacks'])
+
     def test_image_is_pinned_by_version_and_digest(self):
         compose = (ROOT / 'docker-compose.yml').read_text()
         self.assertRegex(compose, r'image: ghcr\.io/berriai/litellm:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}')
