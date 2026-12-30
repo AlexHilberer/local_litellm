@@ -29,9 +29,13 @@ class ConfigTest(unittest.TestCase):
     def test_prometheus_metrics_are_enabled(self):
         self.assertIn('prometheus', self.config['litellm_settings']['callbacks'])
 
+    def test_mlflow_traces_are_enabled(self):
+        self.assertIn('mlflow', self.config['litellm_settings']['callbacks'])
+
     def test_image_is_pinned_by_version_and_digest(self):
-        compose = (ROOT / 'docker-compose.yml').read_text()
-        self.assertRegex(compose, r'image: ghcr\.io/berriai/litellm:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}')
+        dockerfile = (ROOT / 'Dockerfile').read_text()
+        self.assertRegex(dockerfile, r'FROM ghcr\.io/berriai/litellm:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}')
+        self.assertRegex(dockerfile, r'mlflow-skinny==\d+\.\d+\.\d+')
 
     def test_env_example_lists_every_variable_the_compose_file_needs(self):
         compose = (ROOT / 'docker-compose.yml').read_text()

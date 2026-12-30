@@ -39,13 +39,17 @@ Change `FOUNDRY_API_KEY` in `.env` and run `docker compose up -d`. Apps never se
 
 `callbacks: ["prometheus"]` exposes `/metrics` (requests, tokens, spend, latency per model). The endpoint needs a key; the Prometheus of `local-monitoring` uses a key limited to that route. A change to `config.yaml` needs `docker compose restart litellm`.
 
+## MLflow traces
+
+`callbacks: [..., "mlflow"]` writes every call (prompt, answer, model, tokens, latency) as a trace to experiment `litellm-gateway` in `local_mlflow` (tab Traces). The gateway reaches MLflow over `host.docker.internal:8130` (`MLFLOW_PORT`). Prompts and answers are stored in plain text, so the traces hold receipt and exam content too. The stock image has no MLflow client, so the `Dockerfile` adds `mlflow-skinny` (same version as the server). After a change to the `Dockerfile` run `docker compose build` before `up -d`, the deploy workflow does not build.
+
 ## Tests
 
-`python3 -m unittest discover -s tests` checks offline that every configured model is covered by the model test, that the config holds no secret values and that the image is pinned. `scripts/test_models.py` needs the running gateway.
+`python3 -m unittest discover -s tests` checks offline that every configured model is covered by the model test, that the config holds no secret values and that the base image is pinned. `scripts/test_models.py` needs the running gateway.
 
 ## Updates
 
-The image is pinned to a version and digest on purpose (a gateway holds the model key; no automatic updates). To update, read the release notes, change both in `docker-compose.yml`, push, and run `scripts/test_models.py`.
+The image is pinned to a version and digest on purpose (a gateway holds the model key; no automatic updates). To update, read the release notes, change both in the `Dockerfile`, rebuild, push, and run `scripts/test_models.py`.
 
 ## Pitfalls
 
